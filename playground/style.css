@@ -26,6 +26,13 @@ main {
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
 }
+.editors {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: start;
+  margin-bottom: 1rem;
+}
 .pane h3 { font-size: 0.9rem; margin: 0 0 0.5rem; color: #444; }
 
 /* --- Shodo editor（プレーン CSS / ADR-0014） --- */
@@ -69,6 +76,27 @@ main {
   padding: 10px 14px;
   margin-bottom: 1rem;
 }
+.preview img { max-width: 100%; height: auto; }
+
+/* スマホ幅の入力画面：エディタ（ツールバー＋textarea）を 375px の擬似デバイス枠で表示 */
+.sp-frame {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  background: #f3f4f6;
+  border-radius: 10px;
+}
+.sp-editor {
+  width: 375px;
+  max-width: 100%;
+  background: #fff;
+  border: 8px solid #333;
+  border-radius: 24px;
+  padding: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+.sp-editor .shodo-textarea { min-height: 360px; }
+
 .preview blockquote {
   border-left: 4px solid #ddd;
   margin: 0.5em 0;
@@ -86,4 +114,5 @@ main {
 }
 @media (max-width: 720px) {
   .cols { grid-template-columns: 1fr; }
+  .editors { grid-template-columns: 1fr; }
 }

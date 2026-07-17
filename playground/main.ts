@@ -51,23 +51,45 @@ const markdownSample = [
 ].join('\n');
 
 function setup(prefix: string, flavor: 'easy' | 'markdown', sample: string) {
-  const editorEl = document.getElementById(`${prefix}-editor`)!;
+  const pcEl = document.getElementById(`${prefix}-editor-pc`)!;
+  const spEl = document.getElementById(`${prefix}-editor-sp`)!;
   const previewEl = document.getElementById(`${prefix}-preview`)!;
   const htmlOutEl = document.getElementById(`${prefix}-html`)!;
 
-  const handle = mountEditor(editorEl, {
+  const onImageUpload = async (file: File): Promise<string> => {
+    // ADR-0012: 画像アップロードはホストに委譲。ここでは擬似的に blob URL を返す
+    await new Promise((r) => setTimeout(r, 400));
+    return URL.createObjectURL(file);
+  };
+
+  let syncing = false;
+
+  // PC 用とスマホ用の 2 つのエディタをマウントし、内容を相互に同期する
+  const pc = mountEditor(pcEl, {
     flavor,
     initialValue: sample,
-    // ADR-0012: 画像アップロードはホストに委譲。ここでは擬似的に blob URL を返す
-    onImageUpload: async (file) => {
-      await new Promise((r) => setTimeout(r, 400));
-      return URL.createObjectURL(file);
-    },
-    onChange: render,
+    onImageUpload,
+    onChange: (v) => onEdit(v, 'pc'),
+  });
+  const sp = mountEditor(spEl, {
+    flavor,
+    initialValue: sample,
+    onImageUpload,
+    onChange: (v) => onEdit(v, 'sp'),
   });
 
+  function onEdit(v: string, from: 'pc' | 'sp'): void {
+    if (!syncing) {
+      syncing = true;
+      if (from === 'pc') sp.setSource(v);
+      else pc.setSource(v);
+      syncing = false;
+    }
+    render();
+  }
+
   function render(): void {
-    const html = handle.toHTML();
+    const html = pc.toHTML();
     previewEl.innerHTML = html;
     htmlOutEl.textContent = html;
   }

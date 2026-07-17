@@ -14,14 +14,22 @@
     <main>
       <section class="flavor">
         <h2 class="flavor-title">Easy フレーバー（独自の統一タグ）</h2>
-        <div class="cols">
+        <div class="editors">
           <div class="pane">
-            <h3>エディタ（source を編集）</h3>
-            <div id="easy-editor"></div>
+            <h3>PC 表示（入力画面）</h3>
+            <div id="easy-editor-pc"></div>
           </div>
+          <div class="pane">
+            <h3>スマホ表示（375px / 入力画面）</h3>
+            <div class="sp-frame"><div id="easy-editor-sp" class="sp-editor"></div></div>
+          </div>
+        </div>
+        <div class="cols">
           <div class="pane">
             <h3>プレビュー（toHTML の結果 / ホスト側で表示）</h3>
             <div id="easy-preview" class="preview"></div>
+          </div>
+          <div class="pane">
             <h3>HTML 出力</h3>
             <pre id="easy-html" class="html-out"></pre>
           </div>
@@ -30,14 +38,22 @@
 
       <section class="flavor">
         <h2 class="flavor-title">Markdown フレーバー</h2>
-        <div class="cols">
+        <div class="editors">
           <div class="pane">
-            <h3>エディタ（source を編集）</h3>
-            <div id="md-editor"></div>
+            <h3>PC 表示（入力画面）</h3>
+            <div id="md-editor-pc"></div>
           </div>
+          <div class="pane">
+            <h3>スマホ表示(375px / 入力画面)</h3>
+            <div class="sp-frame"><div id="md-editor-sp" class="sp-editor"></div></div>
+          </div>
+        </div>
+        <div class="cols">
           <div class="pane">
             <h3>プレビュー（toHTML の結果 / ホスト側で表示）</h3>
             <div id="md-preview" class="preview"></div>
+          </div>
+          <div class="pane">
             <h3>HTML 出力</h3>
             <pre id="md-html" class="html-out"></pre>
           </div>

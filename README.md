@@ -19,10 +19,23 @@ npm install       # 初回のみ（devDependencies を入れる）
 
 npm run dev       # Vite の Playground を起動（http://localhost:5173/。Easy / Markdown 両方を表示）
 npm test          # パーサ（toHTML / markdownToHTML）の単体テストを実行
+npm run typecheck # 型チェック（tsc --noEmit）
+npm run build     # 配布物を生成（dist/ に .js と .d.ts を出力）
 ```
 
 - **Playground**（`playground/`）: 実際にエディタを触り、`toHTML()` の結果をライブ表示して手で確認する。
 - **単体テスト**（`src/core/*.test.ts`）: 変換関数は純粋な文字列→文字列なので DOM 不要でテストできる。
+- **ビルド**: バンドラー不要。`tsc` だけで `src/core/` を `dist/`（ESM + 型定義）に出力する。
+
+## インストール（利用側）
+
+```bash
+npm install shodo
+```
+
+```ts
+import { mountEditor } from 'shodo';
+```
 
 ## フレームワークでの利用例
 

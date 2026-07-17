@@ -1,0 +1,89 @@
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #222;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 1rem; }
+header h1 { margin: 0 0 0.25rem; font-size: 1.4rem; }
+header p { margin: 0 0 1rem; color: #666; font-size: 0.9rem; }
+main {
+  display: block;
+}
+.flavor {
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid #eee;
+}
+.flavor-title {
+  font-size: 1.05rem;
+  margin: 0 0 0.75rem;
+  padding: 0.25rem 0.5rem;
+  background: #f3f4f6;
+  border-radius: 4px;
+}
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.pane h3 { font-size: 0.9rem; margin: 0 0 0.5rem; color: #444; }
+
+/* --- Shodo editor（プレーン CSS / ADR-0014） --- */
+.shodo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.shodo-group-marker {
+  font-size: 1rem;
+  margin-right: 4px;
+  padding: 2px 4px;
+  user-select: none;
+}
+.shodo-btn {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 4px 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fafafa;
+  cursor: pointer;
+}
+.shodo-btn:hover { background: #f0f0f0; }
+.shodo-textarea {
+  width: 100%;
+  min-height: 320px;
+  font: 0.95rem/1.6 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.preview {
+  min-height: 160px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 1rem;
+}
+.preview blockquote {
+  border-left: 4px solid #ddd;
+  margin: 0.5em 0;
+  padding-left: 0.8em;
+  color: #555;
+}
+.html-out {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+@media (max-width: 720px) {
+  .cols { grid-template-columns: 1fr; }
+}

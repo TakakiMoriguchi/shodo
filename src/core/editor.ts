@@ -1,9 +1,12 @@
 import { getFlavor, type FlavorName } from './flavors.js';
+import type { LocaleInput } from './locales.js';
 import type { EditorCommands } from './types.js';
 
 export interface EditorOptions {
   /** 記法フレーバー（ADR-0007: 実装時に1つ選ぶ）。既定は 'easy' */
   flavor?: FlavorName;
+  /** 言語（タグ名・UI ラベル）。'ja' | 'en' | 独自 Locale。既定は 'ja' */
+  lang?: LocaleInput;
   /** 初期テキスト（source） */
   initialValue?: string;
   /** 画像アップロードのフック（ADR-0012: ホスト委譲）。URL を返す */
@@ -58,7 +61,7 @@ export function mountEditor(
   container: HTMLElement,
   options: EditorOptions = {},
 ): EditorHandle {
-  const flavor = getFlavor(options.flavor ?? 'easy');
+  const flavor = getFlavor(options.flavor ?? 'easy', options.lang ?? 'ja');
 
   const root = document.createElement('div');
   root.className = 'shodo';

@@ -7,6 +7,7 @@
 ## 特徴（方針）
 
 - **ゼロ依存**・**極小**・**Web 標準**（素の `<textarea>` を使い、contentEditable を使わない）
+  - **フル機能でも gzip 約 3.6KB**（ゼロ依存）。tree-shaking で `toHTML` だけなら約 1.8KB、Markdown だけなら約 0.6KB
 - 記号が見える 2 つのフレーバー（実装時に 1 つ選ぶ / 実行時切替なし）
   - **Easy 記法**: 開始/終了タグで囲む統一マークアップ（例 `<太字>...</太字>`、ネストも `<赤><小>...</小></赤>`）
   - **Markdown 記法**: 標準的な Markdown（プロ向け。ツールバーを持たず textarea に直接書く）
@@ -128,6 +129,7 @@ import { mountEditor, toHTML, markdownToHTML } from 'shodo';
 
 const handle = mountEditor(container, {
   flavor: 'easy',        // 'easy' | 'markdown'
+  lang: 'ja',            // 'ja' | 'en' | 独自 Locale（既定 'ja'）
   initialValue: '...',
   onImageUpload: async (file) => '...url...', // 画像はホストに委譲
   onChange: (source) => {},
@@ -138,10 +140,33 @@ handle.setSource(s); // source を差し替え
 handle.toHTML();     // 表示用の HTML（派生物）
 handle.destroy();    // 破棄
 
-// エディタなしで変換だけしたい場合
+// エディタなしで変換だけしたい場合（lang を合わせる）
 toHTML('<太字>あ</太字>');          // => '<strong>あ</strong>'
+toHTML('<bold>a</bold>', 'en');     // => '<strong>a</strong>'
 markdownToHTML('**あ**');           // => '<p><strong>あ</strong></p>'
 ```
+
+## 多言語（i18n）
+
+Easy フレーバーは「記号が見える統一タグ」なので、**タグ名も UI ラベルも言語で切り替えます**。
+`lang` に言語を渡すと、その言語のタグ（例: `<太字>` / `<bold>`）で入出力します。
+
+```ts
+mountEditor(el, { flavor: 'easy', lang: 'en' }); // Bold / Red … 英語タグ & ラベル
+```
+
+- 組み込みは **日本語 `'ja'` と英語 `'en'` の 2 つだけ**（バンドルを小さく保つため）
+- **それ以外の言語はホストが `Locale` オブジェクトを渡す**（コアには載らない）
+
+```ts
+import { mountEditor, en, type Locale } from 'shodo';
+
+const fr: Locale = { ...en, code: 'fr', bold: { tag: 'gras', label: 'Gras' } /* ...上書き... */ };
+mountEditor(el, { flavor: 'easy', lang: fr });
+toHTML('<gras>a</gras>', fr); // => '<strong>a</strong>'
+```
+
+> **注意**: `lang` を変えると source のタグ名が変わります。保存データは言語依存なので、**1 アプリ 1 言語**で使ってください（`toHTML` にも同じ `lang` を渡す）。Markdown フレーバーは記法が言語非依存なので `lang` の影響を受けません。
 
 ## ライセンス
 

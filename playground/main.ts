@@ -1,6 +1,6 @@
-import { mountEditor } from '../src/core/index.js';
+import { mountEditor, type EditorOptions } from '../src/core/index.js';
 
-const easySample = [
+const easySampleJa = [
   '<特大>モミジちゃんのプロフィール</特大>',
   '',
   '<画像 src="/momiji.png" alt="モミジちゃん">',
@@ -24,6 +24,33 @@ const easySample = [
   '',
   '<リンク URL="https://example.com">モミジちゃんのアルバム</リンク>',
 ].join('\n');
+
+const easySampleEn = [
+  "<xlarge>Momiji's Profile</xlarge>",
+  '',
+  '<image src="/momiji.png" alt="Momiji">',
+  '',
+  'Our <bold>adorable</bold> <red>tortoiseshell cat</red> (<orange>sabi</orange>), Momiji.',
+  'A girl born in <bold>December 2023</bold>, found in the <brown>mountains of Okayama</brown>.',
+  '',
+  '<large>Personality</large>',
+  'Calm and <pink>affectionate</pink>. Very expressive, almost human.',
+  "She's great at <red><bold>fetching</bold></red> a thrown yarn ball.",
+  '',
+  '<quote>Her favorite spot is on top of the scratching post.</quote>',
+  '',
+  '<large>Favorite food</large>',
+  '<list>',
+  '<item>Royal Canin Dental Care</item>',
+  '<item>Loves crunching the large kibble</item>',
+  '</list>',
+  '',
+  '<divider>',
+  '',
+  '<link URL="https://example.com">Momiji\'s album</link>',
+].join('\n');
+
+const easySamples: Record<string, string> = { ja: easySampleJa, en: easySampleEn };
 
 const markdownSample = [
   '# モミジちゃんのプロフィール',
@@ -50,33 +77,23 @@ const markdownSample = [
   '[モミジちゃんのアルバム](https://example.com)',
 ].join('\n');
 
-function setup(prefix: string, flavor: 'easy' | 'markdown', sample: string) {
+const onImageUpload = async (file: File): Promise<string> => {
+  // ADR-0012: 画像アップロードはホストに委譲。ここでは擬似的に blob URL を返す
+  await new Promise((r) => setTimeout(r, 400));
+  return URL.createObjectURL(file);
+};
+
+/** PC 用・スマホ用の 2 エディタをマウントして相互同期する。破棄関数を返す */
+function setupPair(prefix: string, opts: EditorOptions): () => void {
   const pcEl = document.getElementById(`${prefix}-editor-pc`)!;
   const spEl = document.getElementById(`${prefix}-editor-sp`)!;
   const previewEl = document.getElementById(`${prefix}-preview`)!;
   const htmlOutEl = document.getElementById(`${prefix}-html`)!;
 
-  const onImageUpload = async (file: File): Promise<string> => {
-    // ADR-0012: 画像アップロードはホストに委譲。ここでは擬似的に blob URL を返す
-    await new Promise((r) => setTimeout(r, 400));
-    return URL.createObjectURL(file);
-  };
-
   let syncing = false;
 
-  // PC 用とスマホ用の 2 つのエディタをマウントし、内容を相互に同期する
-  const pc = mountEditor(pcEl, {
-    flavor,
-    initialValue: sample,
-    onImageUpload,
-    onChange: (v) => onEdit(v, 'pc'),
-  });
-  const sp = mountEditor(spEl, {
-    flavor,
-    initialValue: sample,
-    onImageUpload,
-    onChange: (v) => onEdit(v, 'sp'),
-  });
+  const pc = mountEditor(pcEl, { ...opts, onChange: (v) => onEdit(v, 'pc') });
+  const sp = mountEditor(spEl, { ...opts, onChange: (v) => onEdit(v, 'sp') });
 
   function onEdit(v: string, from: 'pc' | 'sp'): void {
     if (!syncing) {
@@ -95,7 +112,31 @@ function setup(prefix: string, flavor: 'easy' | 'markdown', sample: string) {
   }
 
   render();
+  return () => {
+    pc.destroy();
+    sp.destroy();
+  };
 }
 
-setup('easy', 'easy', easySample);
-setup('md', 'markdown', markdownSample);
+// Easy フレーバー：言語（lang）を切り替えると、その言語のタグ・ラベルで再マウントする
+let destroyEasy = setupPair('easy', {
+  flavor: 'easy',
+  lang: 'ja',
+  initialValue: easySamples.ja,
+  onImageUpload,
+});
+
+const langSel = document.getElementById('easy-lang') as HTMLSelectElement | null;
+langSel?.addEventListener('change', () => {
+  const lang = langSel.value as 'ja' | 'en';
+  destroyEasy();
+  destroyEasy = setupPair('easy', {
+    flavor: 'easy',
+    lang,
+    initialValue: easySamples[lang],
+    onImageUpload,
+  });
+});
+
+// Markdown フレーバー：記法は言語非依存
+setupPair('md', { flavor: 'markdown', initialValue: markdownSample, onImageUpload });

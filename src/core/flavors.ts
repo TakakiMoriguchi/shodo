@@ -1,6 +1,6 @@
-import { COLORS, SIZES } from './tags.js';
 import { toHTML as easyToHTML } from './toHtml.js';
 import { markdownToHTML } from './markdownToHtml.js';
+import { resolveLocale, type Locale, type LocaleInput } from './locales.js';
 import type { ButtonDef, ButtonGroup, Flavor } from './types.js';
 
 export type FlavorName = 'easy' | 'markdown';
@@ -8,64 +8,86 @@ export type FlavorName = 'easy' | 'markdown';
 const TEXT_MARKER = '🔤'; // テキスト装飾グループ
 const TOOL_MARKER = '🧰'; // その他（ツール）グループ
 
-/** Easy フレーバー（独自の統一タグ / ADR-0006, 0018） */
-function buildEasyFlavor(): Flavor {
+/** Easy フレーバー（独自の統一タグ / ADR-0006, 0018）。タグ名・ラベルは locale 依存 */
+function buildEasyFlavor(locale: Locale): Flavor {
   const decoration: ButtonGroup = {
     marker: TEXT_MARKER,
-    markerTitle: 'テキスト装飾',
+    markerTitle: locale.groups.decoration,
     buttons: [
-      ...Object.keys(SIZES).map((name): ButtonDef => ({
-        label: name,
-        title: `大きさ: ${name}`,
-        run: (cmd) => cmd.wrap(`<${name}>`, `</${name}>`),
+      ...locale.sizes.map((s): ButtonDef => ({
+        label: s.label,
+        title: locale.sizeTitle(s.label),
+        run: (cmd) => cmd.wrap(`<${s.tag}>`, `</${s.tag}>`),
       })),
-      { label: '太字', title: '太字', run: (cmd) => cmd.wrap('<太字>', '</太字>') },
-      ...Object.entries(COLORS).map(([name, color]): ButtonDef => ({
-        label: name,
-        title: `色: ${name}`,
-        color,
-        run: (cmd) => cmd.wrap(`<${name}>`, `</${name}>`),
+      {
+        label: locale.bold.label,
+        title: locale.bold.label,
+        run: (cmd) => cmd.wrap(`<${locale.bold.tag}>`, `</${locale.bold.tag}>`),
+      },
+      ...locale.colors.map((c): ButtonDef => ({
+        label: c.label,
+        title: locale.colorTitle(c.label),
+        color: c.color,
+        run: (cmd) => cmd.wrap(`<${c.tag}>`, `</${c.tag}>`),
       })),
     ],
   };
 
   const tools: ButtonGroup = {
     marker: TOOL_MARKER,
-    markerTitle: 'その他',
+    markerTitle: locale.groups.tools,
     buttons: [
       {
-        label: '箇条書き',
-        title: '箇条書き（通常のリスト）',
-        run: (cmd) => cmd.wrap('<リスト>\n<項目>', '</項目>\n</リスト>'),
+        label: locale.list.label,
+        title: locale.list.label,
+        run: (cmd) =>
+          cmd.wrap(
+            `<${locale.list.tag}>\n<${locale.item.tag}>`,
+            `</${locale.item.tag}>\n</${locale.list.tag}>`,
+          ),
       },
       {
-        label: '番号リスト',
-        title: '番号リスト',
-        run: (cmd) => cmd.wrap('<数字リスト>\n<項目>', '</項目>\n</数字リスト>'),
+        label: locale.orderedList.label,
+        title: locale.orderedList.label,
+        run: (cmd) =>
+          cmd.wrap(
+            `<${locale.orderedList.tag}>\n<${locale.item.tag}>`,
+            `</${locale.item.tag}>\n</${locale.orderedList.tag}>`,
+          ),
       },
-      { label: '引用', title: '引用', run: (cmd) => cmd.wrap('<引用>', '</引用>') },
-      { label: '区切り線', title: '区切り線', run: (cmd) => cmd.insert('<区切り線>') },
-      { label: '画像', title: '画像（ファイル選択）', run: (cmd) => cmd.pickImage() },
       {
-        label: 'リンク',
-        title: 'リンク',
+        label: locale.quote.label,
+        title: locale.quote.label,
+        run: (cmd) => cmd.wrap(`<${locale.quote.tag}>`, `</${locale.quote.tag}>`),
+      },
+      {
+        label: locale.hr.label,
+        title: locale.hr.label,
+        run: (cmd) => cmd.insert(`<${locale.hr.tag}>`),
+      },
+      { label: locale.image.label, title: locale.image.label, run: (cmd) => cmd.pickImage() },
+      {
+        label: locale.link.label,
+        title: locale.link.label,
         run: (cmd) => {
-          const url = window.prompt('リンク先の URL を入力してください', 'https://');
-          if (url) cmd.wrap(`<リンク URL="${url}">`, '</リンク>');
+          const url = window.prompt(locale.link.prompt, 'https://');
+          if (url) {
+            cmd.wrap(`<${locale.link.tag} ${locale.link.urlAttr}="${url}">`, `</${locale.link.tag}>`);
+          }
         },
       },
     ],
   };
 
   return {
-    toHTML: easyToHTML,
+    toHTML: (source) => easyToHTML(source, locale),
     groups: [decoration, tools],
-    imageSnippet: (url, alt = '') => `<画像 src="${url}" alt="${alt}">`,
+    imageSnippet: (url, alt = '') => `<${locale.image.tag} src="${url}" alt="${alt}">`,
   };
 }
 
-/** Markdown フレーバー（プロ向け / ADR-0007）。プロは直接書くのでツールバーは持たない */
-function buildMarkdownFlavor(): Flavor {
+/** Markdown フレーバー（プロ向け / ADR-0007）。記法は言語非依存、ツールバーも持たない */
+function buildMarkdownFlavor(_locale: Locale): Flavor {
   return {
     toHTML: markdownToHTML,
     groups: [], // ツールバーなし（textarea のみ）
@@ -73,11 +95,12 @@ function buildMarkdownFlavor(): Flavor {
   };
 }
 
-const REGISTRY: Record<FlavorName, () => Flavor> = {
+const REGISTRY: Record<FlavorName, (locale: Locale) => Flavor> = {
   easy: buildEasyFlavor,
   markdown: buildMarkdownFlavor,
 };
 
-export function getFlavor(name: FlavorName): Flavor {
-  return REGISTRY[name]();
+/** フレーバーを取得する。lang でタグ名・UI ラベルの言語を指定（既定は日本語） */
+export function getFlavor(name: FlavorName, lang: LocaleInput = 'ja'): Flavor {
+  return REGISTRY[name](resolveLocale(lang));
 }

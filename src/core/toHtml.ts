@@ -1,4 +1,5 @@
-import { PAIR_TAGS, VOID_TAGS } from './tags.js';
+import { buildEasyTagSet } from './tags.js';
+import { resolveLocale, type LocaleInput } from './locales.js';
 
 /** HTML 特殊文字をエスケープ（テキストノード用） */
 function escapeHtml(s: string): string {
@@ -41,9 +42,12 @@ interface OpenFrame {
 
 /**
  * Easy 記法の source を HTML 文字列に変換する（ADR-0009: 表示用の派生物）。
- * 未知のタグはそのままエスケープして表示する（壊さない）。
+ * タグ名は言語（lang）依存。既定は日本語。未知のタグはそのままエスケープして表示する。
  */
-export function toHTML(source: string): string {
+export function toHTML(source: string, lang: LocaleInput = 'ja'): string {
+  const { pairTags, voidTags, imageName, linkName, linkUrlAttr } = buildEasyTagSet(
+    resolveLocale(lang),
+  );
   const tokenRe = /<\/?[^<>]+>/g;
   let out = '';
   let last = 0;
@@ -77,25 +81,25 @@ export function toHTML(source: string): string {
     }
 
     // 単独タグ
-    if (name === '画像') {
+    if (name === imageName) {
       const attrs = parseAttrs(inner);
       const src = safeUrl(attrs.src ?? '');
       const alt = attrs.alt ?? '';
       out += `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}">`;
       continue;
     }
-    if (name in VOID_TAGS) {
-      out += VOID_TAGS[name];
+    if (name in voidTags) {
+      out += voidTags[name];
       continue;
     }
 
     // 囲みタグ
-    const def = PAIR_TAGS[name];
+    const def = pairTags[name];
     if (def) {
       let openHtml = `<${def.tag}`;
       if (def.style) openHtml += ` style="${escapeAttr(def.style)}"`;
-      if (name === 'リンク') {
-        const href = safeUrl(parseAttrs(inner).URL ?? '#');
+      if (name === linkName) {
+        const href = safeUrl(parseAttrs(inner)[linkUrlAttr] ?? '#');
         openHtml += ` href="${escapeAttr(href)}"`;
       }
       openHtml += '>';

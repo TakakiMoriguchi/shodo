@@ -3,6 +3,7 @@
 小さな・ゼロ依存・初心者フレンドリーなリッチテキストエディタ（**初期構想 / プロトタイプ段階**）。
 
 - 設計思想は [`docs/adr-0001-initial-concept.md`](docs/adr-0001-initial-concept.md) を参照
+- 実装ガイド（AI/コントリビューター向け）は [`AGENTS.md`](AGENTS.md) を参照
 
 ## 特徴（方針）
 
@@ -170,4 +171,4 @@ toHTML('<gras>a</gras>', fr); // => '<strong>a</strong>'
 
 ## ライセンス
 
-MIT
+[MIT](LICENSE)
